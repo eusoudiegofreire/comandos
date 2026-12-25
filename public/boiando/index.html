@@ -2448,8 +2448,27 @@ ok:'<circle cx="51" cy="42" r="3.6"/><circle cx="69" cy="42" r="3.6"/><path d="M
 lost:'<g fill="#fff"><circle cx="50" cy="41" r="7.5"/><circle cx="70" cy="41" r="7.5"/></g><circle cx="47" cy="38" r="3.2"/><circle cx="74" cy="43" r="3.2"/><path d="M51 55q4-5 8 0t9 0" fill="none" stroke="#082f3f" stroke-width="3" stroke-linecap="round"/>',
 sly:'<path d="M45 39h11M64 39h11" stroke="#082f3f" stroke-width="3" stroke-linecap="round"/><circle cx="53" cy="43" r="3.4"/><circle cx="72" cy="43" r="3.4"/><path d="M53 54q8 3 15-3" fill="none" stroke="#082f3f" stroke-width="3" stroke-linecap="round"/>'};
 const duck=(i,m='ok')=>`<svg viewBox="0 0 120 112" aria-hidden="true" style="--s:${SKIN[i%12]};animation-delay:-${i*.7}s" fill="#082f3f"><ellipse cx="60" cy="82" rx="46" ry="15" fill="${COLORS[i%12]}"/><ellipse cx="60" cy="82" rx="46" ry="15" fill="#0004"/><path d="M38 90V66c0-14 44-14 44 0v24Z" fill="var(--s)"/><path d="M69 58c8 2 13 4 13 9v23H70Z" fill="#0000001f"/>${[1,2,3].includes(i%6)?HAT[i%6]:''}<circle cx="60" cy="42" r="25" fill="var(--s)"/><path d="M72 20a25 25 0 0 1-2 45c10-14 10-31 2-45Z" fill="#0000001a"/>${[0,4,5].includes(i%6)?HAT[i%6]:''}${face[m]}<path d="M14 86Q60 114 106 86" fill="none" stroke="${COLORS[i%12]}" stroke-width="17" stroke-linecap="round"/><path d="M14 86Q60 114 106 86" fill="none" stroke="#fff" stroke-width="17" stroke-dasharray="15 19"/><path d="M16 92Q60 119 104 92" fill="none" stroke="#0002" stroke-width="5"/></svg>`;
-// ---------- rede: mensagens cifradas por um servidor MQTT público ----------
-const BROKERS=window.TEST_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+// Conexão principal: Supabase Realtime (só repassa mensagens; nada é gravado). Chave publicável, feita para ficar no navegador.
+const sbDial=(base,key)=>{const L={},emit=(e,...a)=>[...(L[e]||[])].forEach(f=>f(...a)),q=[];let w,tp,dead,hb,ok,ref=1,flushT,backoff;
+ const b64=u=>{let s='';u.forEach(x=>s+=String.fromCharCode(x));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
+ const o={sb:true,connected:false,on(e,f){(L[e]??=[]).push(f)},once(e,f){const g=(...a)=>{L[e]=L[e].filter(x=>x!==g);f(...a)};o.on(e,g)},
+  subscribe(t){if(tp===t)return;tp=t;join()},end(){dead=true;clearInterval(hb);clearTimeout(backoff);w?.close()},reconnect(){if(!dead){clearTimeout(backoff);open()}},
+  publish(t,b){if(!b.length)return;q.push({topic:t,event:'m',payload:{d:b64(b)},private:false});clearTimeout(flushT);flushT=setTimeout(flush,15)}};
+ const flush=async()=>{const m=q.splice(0);if(!m.length)return;for(let i=0;i<4&&!dead;i++){try{const r=await fetch(base+'/realtime/v1/api/broadcast',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({messages:m}),keepalive:true});if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,500*2**i))}};
+ const tx=(topic,event,payload)=>w?.readyState===1&&w.send(JSON.stringify({topic,event,payload,ref:String(++ref),join_ref:'1'}));
+ const join=()=>tx('realtime:'+tp,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false},private:false}});
+ const up=()=>{o.connected=true;emit('connect')};
+ const open=()=>{const old=w,s=w=new WebSocket(base.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(key)+'&vsn=1.0.0');let beat=true;clearInterval(hb);old?.close();
+  s.onopen=()=>{if(w!==s)return;hb=setInterval(()=>{if(!beat){s.close();down();return}beat=false;tx('phoenix','heartbeat',{})},20000);tp?join():up()};
+  s.onmessage=e=>{if(w!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.topic==='phoenix'){beat=true;return}
+   if(m.event==='phx_reply'&&m.topic==='realtime:'+tp){if(m.payload?.status==='ok'){ok=true;up()}else s.close()}
+   else if(m.event==='phx_error'||m.event==='phx_close')s.close();
+   else if(m.event==='broadcast'&&m.payload?.payload?.d)try{emit('message',m.topic.slice(9),ub(m.payload.payload.d))}catch{}};
+  const down=()=>{if(w!==s)return;w=null;clearInterval(hb);const was=o.connected;o.connected=false;if(was)emit('close');if(!dead)backoff=setTimeout(open,2000)};s.onclose=down};
+ open();return o};
+// ---------- rede: mensagens cifradas; se o Supabase falhar, tenta servidores MQTT públicos ----------
+const SB_KEY='sb_publishable_QR7s6ghiiK7IHyW9dIzPcg_xjHsUdd3';
+const BROKERS=window.TEST_BROKERS||['https://xftjinctwpmkdtibyeus.supabase.co','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',$=s=>document.querySelector(s),app=$('#app'),te=new TextEncoder,td=new TextDecoder;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),rnd=n=>Math.floor(Math.random()*n);
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -2464,9 +2483,9 @@ const keyOf=async c=>crypto.subtle.deriveKey({name:'PBKDF2',salt:te.encode('quem
 const topicOf=async c=>'boiando1/'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('sala:'+c)))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
 const enc=async(k,o)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(o)))),b=new Uint8Array(12+c.length);b.set(iv);b.set(c,12);return b};
 const dec=async(k,b)=>JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))));
-const dial=(url,ms)=>new Promise((ok,no)=>{const c=mqtt.connect(url,{clientId:'b'+rid(14),reconnectPeriod:2000,connectTimeout:8000,keepalive:20});const t=setTimeout(()=>{c.end(true);no()},ms);c.once('connect',()=>{clearTimeout(t);ok(c)});c.on('error',()=>{})});
-const open=async(code,c)=>{const [k,t]=await Promise.all([keyOf(code),topicOf(code)]);c??=await dial(BROKERS['ABC'.indexOf(code[0])],12000);
- net={c,k,t};const sub=()=>{c.subscribe(L.host?t+'/h':t+'/p/'+L.id,{qos:1});L.host?push():hello();banner()};
+const dial=(url,ms)=>new Promise((ok,no)=>{const c=/^http/.test(url)?sbDial(url,SB_KEY):mqtt.connect(url,{clientId:'b'+rid(14),reconnectPeriod:2000,connectTimeout:8000,keepalive:20});const t=setTimeout(()=>{c.end(true);no()},ms);c.once('connect',()=>{clearTimeout(t);ok(c)});c.on('error',()=>{})});
+const open=async(code,c)=>{const [k,t]=await Promise.all([keyOf(code),topicOf(code)]);c??=await dial(BROKERS['ABCD'.indexOf(code[0])],12000);
+ net={c,k,t};const sub=()=>{if(net?.c!==c)return;c.subscribe(L.host?t+'/h':t+'/p/'+L.id,{qos:1});L.host?push():hello();banner()};
  c.on('connect',sub);c.on('close',banner);
  c.on('message',async(tp,b)=>{let m;try{m=await dec(k,new Uint8Array(b))}catch{return}if(net?.c!==c)return;if(L.host){if(tp===t+'/h')onMsg(m)}else onState(m)});sub()};
 const pub=async(tp,o,retain)=>{const n=net;if(!n)return;const b=await enc(n.k,o);n.c.publish(n.t+tp,b,{qos:1,retain:!!retain})};
@@ -2532,7 +2551,7 @@ const qr=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({
 const link=()=>location.href.split('#')[0]+'#'+V.code;
 const T={
 home:()=>page({size:'tall',sky:duck(0)+duck(3,'lost')+duck(1),extra:`<h1 class="title" tabindex="-1">Quem tá boiando?</h1>`,body:`<p>Todo mundo sabe a palavra secreta, menos uma pessoa. Descubram quem está só fingindo.</p>${err?`<p class="err" role="alert">${esc(err)}</p>`:'<p class="sub">3 a 12 pessoas, cada uma no seu celular</p>'}`,foot:go('make','Criar sala')+go('join','Entrar numa sala')+lnk('how','Como joga')}),
-how:()=>page({size:'low',mid:0,body:h('Como joga')+`<ol class="how"><li><b>Entrem na sala.</b> Uma pessoa cria e mostra o QR code. Os outros apontam a câmera ou digitam o código.</li><li><b>Vejam a palavra.</b> Segure o cartão para ver. Uma pessoa vê que está boiando.</li><li><b>Perguntem em voz alta.</b> O jogo diz quem pergunta para quem. Responda sem entregar a palavra e sem parecer perdido.</li><li><b>Votem em segredo</b> em quem parece estar boiando.</li><li><b>Último palpite.</b> Quem boiava tenta adivinhar a palavra.</li></ol><h2>Pontos</h2><p>Votou certo: 100. Quem boiava e não foi o mais votado: 100. Empate também conta como escapar. Quem boiava e adivinhou a palavra: mais 100.</p><p class="sub">Quem criou a sala deve ficar com o jogo aberto, porque a partida roda naquele celular. As mensagens passam cifradas por um servidor público. Código adaptado do projeto aberto <a href="https://github.com/mattiasgeniar/imposter-game">imposter-game</a>, de Mattias Geniar (licença MIT).</p>`,foot:go('home','Entendi')}),
+how:()=>page({size:'low',mid:0,body:h('Como joga')+`<ol class="how"><li><b>Entrem na sala.</b> Uma pessoa cria e mostra o QR code. Os outros apontam a câmera ou digitam o código.</li><li><b>Vejam a palavra.</b> Segure o cartão para ver. Uma pessoa vê que está boiando.</li><li><b>Perguntem em voz alta.</b> O jogo diz quem pergunta para quem. Responda sem entregar a palavra e sem parecer perdido.</li><li><b>Votem em segredo</b> em quem parece estar boiando.</li><li><b>Último palpite.</b> Quem boiava tenta adivinhar a palavra.</li></ol><h2>Pontos</h2><p>Votou certo: 100. Quem boiava e não foi o mais votado: 100. Empate também conta como escapar. Quem boiava e adivinhou a palavra: mais 100.</p><p class="sub">Quem criou a sala deve ficar com o jogo aberto, porque a partida roda naquele celular. As mensagens passam cifradas pela internet e não ficam guardadas. Código adaptado do projeto aberto <a href="https://github.com/mattiasgeniar/imposter-game">imposter-game</a>, de Mattias Geniar (licença MIT).</p>`,foot:go('home','Entendi')}),
 form:()=>page({size:'low',mid:0,body:h(L.join?'Entrar numa sala':'Criar sala')+`<label>Seu nome<input id="name" maxlength="14" autocomplete="off" placeholder="Como te chamam"></label>`+(L.join?`<label>Código da sala<input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 letras"></label>`:''),foot:`<p class="err" role="alert">${esc(err)}</p>`+go('enter',L.join?'Entrar':'Criar',L.busy)+lnk('home','Voltar')}),
 load:()=>page({sky:duck(4,'lost'),body:h('Entrando na sala…')+`<p class="sub">Confira se quem criou a sala está com o jogo aberto.</p>`,foot:lnk('out','Cancelar')}),
 lobby:()=>page({size:'low',mid:1,body:(boss()?h('Chame a turma'):h('Você está na sala!'))+`<div class="inv"><div class="code">${V.code}</div>${boss()?`<div class="qr" role="img" aria-label="QR code para entrar na sala">${qr(link())}</div>`:''}${lnk('share','Enviar link da sala')}<p class="sub" id="copied" role="status"></p></div>`+chips(V.P.map(x=>x.id),[],boss())+(boss()?`<div class="opt">Rodadas ${seg('rounds',[[1,'1'],[3,'3'],[5,'5'],[8,'8']])}</div><div class="opt">Perguntas por pessoa ${seg('laps',[[1,'1'],[2,'2']])}</div><div class="opt">Discussão ${seg('min',[[0,'Livre'],[1,'1 min'],[2,'2 min'],[3,'3 min']])}</div>`:`<p>${bossN()} começa quando todo mundo entrar.</p>`),foot:boss()?go('start',V.P.length<3?`Faltam ${3-V.P.length} para começar`:`Começar com ${V.P.length}`,V.P.length<3):''}),
@@ -2554,11 +2573,11 @@ const draw=()=>{save();if($('#hold')?.dataset.on){late=true;return}late=false;
 // ---------- ações ----------
 const mineW=()=>[...new Set(L.mine.split(/[\n,;]+/).map(x=>x.trim().slice(0,30)).filter(Boolean))];
 const enter=async()=>{L.name=$('#name').value.trim();if(!L.name){err='Escreva seu nome.';return}const code=L.join?$('#code').value.toUpperCase().replace(/[^A-Z]/g,''):'';
- if(L.join&&(code.length!==6||!'ABC'.slice(0,BROKERS.length).includes(code[0]))){err='O código tem 6 letras. Confira com quem criou a sala.';return}
+ if(L.join&&(code.length!==6||!'ABCD'.slice(0,BROKERS.length).includes(code[0]))){err='O código tem 6 letras. Confira com quem criou a sala.';return}
  err='';L.busy=true;draw();try{
   if(L.join){L.host=false;L.code=code;H=V=null;await open(code)}
   else{let c,i=0;for(;i<BROKERS.length&&!c;i++)c=await dial(BROKERS[i],8000).catch(()=>null);if(!c)throw 0;
-   L.host=true;L.code='ABC'[i-1]+rid(5);H={v:0,room:rid(8),ph:'lobby',n:0,s:{},r:null,used:[],mine:[],seen:{},set:{rounds:3,laps:1,min:2},ro:[{id:L.id,n:L.name.slice(0,14),av:0}]};await open(L.code,c)}
+   L.host=true;L.code='ABCD'[i-1]+rid(5);H={v:0,room:rid(8),ph:'lobby',n:0,s:{},r:null,used:[],mine:[],seen:{},set:{rounds:3,laps:1,min:2},ro:[{id:L.id,n:L.name.slice(0,14),av:0}]};await open(L.code,c)}
  }catch{net=null;H=V=null;L.code='';err='Não consegui conectar. Confira a internet e tente de novo.'}L.busy=false};
 const A={home(){L.scr='home';err=''},how(){L.scr='how'},make(){L.join=false;err='';L.scr='form'},join(){L.join=true;err='';L.scr='form'},enter,
 out(){pub('/h',{a:'leave',id:L.id});setTimeout(()=>close(),150)},
@@ -2577,8 +2596,8 @@ app.addEventListener('contextmenu',e=>{if(e.target.closest('#hold'))e.preventDef
 app.addEventListener('keydown',e=>{if(e.target.id==='hold'&&(e.key===' '||e.key==='Enter')){e.preventDefault();show()}});addEventListener('keyup',hide);
 let rang=0;const tick=()=>{const c=$('#clock');if(!c||!V?.end)return;const s=Math.max(0,Math.ceil((V.end-Date.now())/1000));c.textContent=s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Tempo!';if(!s&&rang!==V.end){rang=V.end;beep(784,587,784,587)}};setInterval(tick,250);
 setInterval(()=>{if(!net)return;if(L.host)push();else V?act('ping'):hello();banner()},8000);
-let lock;const wake=()=>{if(V&&!lock&&!document.hidden)navigator.wakeLock?.request('screen').then(l=>{lock=l;l.onrelease=()=>lock=null},()=>{})};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();return}wake();if(!net)return;if(!net.c.connected)net.c.reconnect();else L.host?push():hello()});
+let away=0,lock;const wake=()=>{if(V&&!lock&&!document.hidden)navigator.wakeLock?.request('screen').then(l=>{lock=l;l.onrelease=()=>lock=null},()=>{})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();away=Date.now();return}wake();if(!net)return;if(!net.c.connected||(net.c.sb&&Date.now()-away>4000))net.c.reconnect();else L.host?push():hello()});
 // ---------- início ----------
 L.busy=false;
 if(hash.length===6&&hash!==L.code){H=null;L.host=false;L.code='';L.join=true;L.want=hash;L.scr='form'}
