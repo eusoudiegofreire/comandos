@@ -131,8 +131,11 @@ dialog{margin:auto auto 0;width:min(520px,100%);max-width:none;border-radius:28p
 .pr{display:grid;gap:10px;width:100%;text-align:left}.pr div{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:center;background:#fff;color:var(--k);border:3px solid var(--k);border-radius:18px;padding:6px 12px;font-size:15px;line-height:1.25}.pr div:nth-child(odd){rotate:-1deg}.pr div:nth-child(even){rotate:.8deg}.pr svg{width:54px;height:50px}.pr b{display:block;font-size:17px}
 @media(max-height:700px){.crew svg{height:16vh}.tall .crew svg{height:17vh}.tall .say{bottom:calc(17vh + 18px)}.title{top:calc(var(--st) + 62px);font-size:clamp(34px,11vw,60px)}.say{font-size:15px;padding:4px 12px}}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}dialog{border:3px solid var(--k);border-bottom:0}
+.two{display:flex;justify-content:space-around;gap:6px}.two .lnk{padding:0 4px}.poke.rev{background:#fff}
+#revl{display:block;max-height:56vh;overflow-y:auto;margin:6px 0 14px;overscroll-behavior:contain}#revl p{padding:10px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.3}#revl p b{display:block;font-size:14px;font-weight:600;opacity:.8}#revl h3{margin:16px 0 8px;font-size:20px}#revl h3 small{display:block;font-size:14px;font-weight:600;opacity:.8}#revl h3:first-child{margin-top:4px}#revd .go{width:100%}
 </style></head><body>
 <div id="app"></div><canvas id="fx" aria-hidden="true"></canvas>
+<dialog id="revd"><h2>Perguntas da rodada</h2><div id="revl" tabindex="0"></div><button class="go" id="revok">Fechar</button></dialog>
 <dialog id="ios"><h2>Instalar no celular</h2><p id="iosp"></p><div><button class="go" id="iosok">Entendi</button></div></dialog>
 <dialog id="quit"><h2>Sair da partida?</h2><p>O placar desta partida será perdido.</p><div><button class="go" id="stay">Continuar jogando</button><button class="lnk" id="leave">Sair</button></div></dialog>
 <script>
@@ -182,7 +185,7 @@ const duck=(i,m='ok')=>`<svg viewBox="0 0 120 112" aria-hidden="true" style="--s
 // ---------- estado ----------
 const KEY='boiando:v1',$=s=>document.querySelector(s),app=$('#app');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const rnd=n=>Math.floor(Math.random()*n);
+const real=()=>crypto.getRandomValues(new Uint32Array(1))[0]/2**32,rnd=n=>Math.floor(real()*n);
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let S={ph:'home',names:['','','',''],rounds:3,laps:1,min:2,mine:'',used:[],sound:true,err:''};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -213,16 +216,18 @@ const emit=(n,f)=>{if(calm.matches)return;for(let i=0;i<n&&P.length<260;i++)P.pu
 const splash=(x,y,n=9)=>emit(n,()=>({x,y,vx:(Math.random()-.5)*6,vy:-2-Math.random()*5,g:.34,r:0,s:0,w:2+Math.random()*4,c:any(['#fff','#9be8f7','#5ccfe6']),o:1,l:60}));
 const party=()=>emit(140,i=>({x:i%2?-10:innerWidth+10,y:innerHeight*.55,vx:(i%2?1:-1)*(2+Math.random()*9),vy:-6-Math.random()*11,g:.27,r:Math.random()*6,s:(Math.random()-.5)*.3,w:7+Math.random()*8,c:any(COLORS),l:200}));
 // ---------- regras ----------
+// Sorteio novo a cada rodada. Quem acabou de boiar ainda pode cair, mas com bem menos chance: se fosse impossível, a turma já o descartaria.
+const drawOut=()=>{const w=S.g.p.map(x=>x===S.lastOut?.25:1);let x=real()*w.reduce((a,b)=>a+b),i=0;while(i<w.length-1&&(x-=w[i])>=0)i++;S.lastOut=S.g.p[i];return i};
 const newRound=k=>{const g=S.g,n=g.p.length,all=words(k);let free=all.filter(w=>!S.used.includes(w));
  if(!free.length){S.used=S.used.filter(w=>!all.includes(w));free=all}
  const word=free[rnd(free.length)];S.used.push(word);
  const ring=shuf([...Array(n).keys()]),qs=shuf(CATS[k].q.split('|')),turns=[];
  for(let l=0;l<S.laps;l++)for(let i=0;i<n;i++){const d=l%(n-1)+1;turns.push([ring[i],ring[(i+d)%n]])}
- S.r={k,word,out:rnd(n),i:0,seen:false,qs,qi:0,turns,votes:[],pick:null,opts:shuf([word,...shuf(all.filter(w=>w!==word)).slice(0,7)]),guess:null,end:0};S.ph='pass'};
+ S.r={k,word,out:drawOut(),i:0,seen:false,qs,qi:0,asked:[0],turns,votes:[],pick:null,opts:shuf([word,...shuf(all.filter(w=>w!==word)).slice(0,7)]),guess:null,end:0};S.ph='pass'};
 const tally=v=>{const c={};v.forEach(x=>c[x]=(c[x]||0)+1);const m=Math.max(...Object.values(c));return Object.keys(c).filter(x=>c[x]===m).map(Number)};
 const caught=()=>{const t=tally(S.r.votes);return t.length===1&&t[0]===S.r.out};
 const score=()=>{const r=S.r,g=S.g;r.gain=g.p.map((_,i)=>i===r.out?(caught()?0:100)+(r.guess===r.word?100:0):r.votes[i]===r.out?100:0);r.gain.forEach((x,i)=>g.s[i]+=x);
- const t=g.st??=Object.fromEntries(['hit','esc','sus','mis'].map(k=>[k,g.p.map(()=>0)]));r.votes.forEach((v,i)=>{if(i!==r.out)t[v===r.out?'hit':'mis'][i]++;if(v!==r.out)t.sus[v]++});if(!caught())t.esc[r.out]++;r.joke=any(r.guess===r.word?WIN:LOSE)};
+ const t=g.st??=Object.fromEntries(['hit','esc','sus','mis'].map(k=>[k,g.p.map(()=>0)]));r.votes.forEach((v,i)=>{if(i!==r.out)t[v===r.out?'hit':'mis'][i]++;if(v!==r.out)t.sus[v]++});if(!caught())t.esc[r.out]++;(g.hist??=[]).push({n:g.n,w:r.word,o:nm(r.out),l:qList(r)});r.joke=any(r.guess===r.word?WIN:LOSE)};
 // ---------- telas ----------
 const wave=c=>`<svg class="wave ${c}" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 14Q25 0 50 14T100 14T150 14T200 14T250 14T300 14T350 14T400 14V34H0Z"/></svg>`;
 const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -239,6 +244,8 @@ const seg=(k,v)=>`<div class="seg">${v.map(([x,t])=>`<button data-a="set" data-k
 const board=gain=>{const g=S.g,mx=Math.max(100,...g.s);return `<ul class="list group">${g.p.map((_,i)=>i).sort((a,b)=>g.s[b]-g.s[a]).map(i=>`<li>${duck(i)}<div>${esc(nm(i))}<div class="meter"><i style="width:${g.s[i]/mx*100}%"></i></div></div><b>${g.s[i]}${gain?`<small>${gain[i]?'+'+gain[i]:'sem pontos'}</small>`:''}</b></li>`).join('')}</ul>`};
 const prizes=()=>{const t=S.g.st;if(!t)return '';const L=[['hit','Sherlock da piscina','Farejou o perdido mais que todo mundo.'],['esc','Cara de pau de ouro','Boiou e saiu de fininho.'],['sus','Cara de culpado','Inocente que mais levou voto.'],['mis','Radar quebrado','Votou errado com muita convicção.']];
  const h=L.map(([k,n,d])=>{const m=Math.max(...t[k]),w=t[k].flatMap((x,i)=>x===m?[i]:[]);return m&&w.length===1?`<div>${duck(w[0],k==='hit'?'sly':k==='esc'?'ok':'lost')}<span><b>${n}: ${esc(nm(w[0]))}</b>${d}</span></div>`:''}).join('');return h?`<div class="pr">${h}</div>`:''};
+const qAt=(r,i)=>r.qs[(r.asked[i]??0)%r.qs.length];
+const qList=r=>r.turns.slice(0,r.asked.length).map(([a,b],i)=>[nm(a),nm(b),qAt(r,i)]);
 const V={
 home:()=>page({size:'tall',sky:duck(0)+duck(3,'lost')+duck(1),extra:`<h1 class="title" tabindex="-1">Quem tá <span>boiando?</span></h1>`,
  body:`<p>Todo mundo sabe a palavra, menos um perdido. Achem o perdido antes que ele passe a perna em vocês.</p><p class="sub">3 a 12 pessoas, um celular só</p>`,foot:go('players','Jogar')+(canInstall()?lnk('install','Instalar no celular'):'')}),
@@ -248,16 +255,16 @@ cat:()=>{const c=(S.g.n-1)%S.g.p.length;return page({size:'low',mid:0,body:h(`${
 mine:()=>page({size:'low',mid:0,body:h('Minhas palavras')+`<p>Escreva pelo menos 8, uma por linha: amigos, lugares da turma, piadas internas.</p><textarea id="mine" rows="8" aria-label="Minhas palavras" placeholder="Uma palavra por linha">${esc(S.mine)}</textarea>`,foot:`<p class="err" role="alert">${S.err}</p>`+go('mineok','Usar estas palavras')+lnk('cats','Voltar')}),
 pass:()=>page({sky:duck(S.r.i),body:h(`Passe para ${esc(nm(S.r.i))}`)+`<p class="sub">Só ${esc(nm(S.r.i))} pode olhar a próxima tela.</p>`,foot:go('see',`Sou ${esc(nm(S.r.i))}`)}),
 see:()=>page({sky:duck(S.r.i,'sly'),body:h(esc(nm(S.r.i)))+`<button class="hold" id="hold">${THUMB}<span>Cola o dedão aqui pra ver</span></button><p class="sub">Solte para esconder.</p>`,foot:go('seen',S.r.i+1<S.g.p.length?'Já vi, passar adiante':'Já vi, vamos às perguntas',!S.r.seen)}),
-ask:()=>{const r=S.r,[a,b]=r.turns[r.i];return page({sky:duck(a)+duck(b,'sly'),body:h(`${esc(nm(a))} pergunta para ${esc(nm(b))}`)+`<p class="quest">${r.qs[r.qi%r.qs.length]}</p><p class="sub">Tema: ${CATS[r.k].n}. Não diga a palavra! Pergunta ${r.i+1} de ${r.turns.length}.</p>`,foot:go('next',r.i+1<r.turns.length?'Respondeu, próxima':'Respondeu, discutir')+lnk('swap','Trocar pergunta')})},
-talk:()=>page({sky:duck(1,'sly')+duck(4,'lost')+duck(2,'sly'),body:h('Quem tá boiando?')+(S.r.end?`<div class="big clock" id="clock" role="timer"></div>`:'')+`<p id="poke">${esc(S.r.poke||'Hora da treta: quem foi vago demais? Quem riu na hora errada?')}</p><button class="poke" data-a="poke">Botar lenha na fogueira</button>`,foot:go('vote','Ir para a votação')}),
+ask:()=>{const r=S.r,[a,b]=r.turns[r.i];return page({sky:duck(a)+duck(b,'sly'),body:h(`${esc(nm(a))} pergunta para ${esc(nm(b))}`)+`<p class="quest">${qAt(r,r.i)}</p><p class="sub">Tema: ${CATS[r.k].n}. Não diga a palavra! Pergunta ${r.i+1} de ${r.turns.length}.</p>`,foot:go('next',r.i+1<r.turns.length?'Respondeu, próxima':'Respondeu, discutir')+`<div class="two">${S.r.i?lnk('prevq','Pergunta anterior'):''}${lnk('swap','Trocar pergunta')}</div>`})},
+talk:()=>page({sky:duck(1,'sly')+duck(4,'lost')+duck(2,'sly'),body:h('Quem tá boiando?')+(S.r.end?`<div class="big clock" id="clock" role="timer"></div>`:'')+`<p id="poke">${esc(S.r.poke||'Hora da treta: quem foi vago demais? Quem riu na hora errada?')}</p><button class="poke" data-a="poke">Botar lenha na fogueira</button>`,foot:go('vote','Ir para a votação')+`<div class="two">${lnk('prevq','Voltar pergunta')}${lnk('rev','Rever perguntas')}</div>`}),
 vpass:()=>page({sky:duck(S.r.i),body:h(`Voto secreto de ${esc(nm(S.r.i))}`)+`<p class="sub">Passe o celular para ${esc(nm(S.r.i))}.</p>`,foot:go('ballot',`Sou ${esc(nm(S.r.i))}`)}),
-ballot:()=>page({size:'low',mid:0,body:h(`${esc(nm(S.r.i))}, quem está boiando?`)+`<p class="sub">Se for você, vote em alguém para disfarçar.</p><div class="grid">${S.g.p.map((_,i)=>i===S.r.i?'':`<button class="tile who" data-a="pick" data-v="${i}" aria-pressed="${S.r.pick===i}">${duck(i)}${esc(nm(i))}</button>`).join('')}</div>`,foot:go('cast','Confirmar voto',S.r.pick===null)}),
+ballot:()=>page({size:'low',mid:0,body:h(`${esc(nm(S.r.i))}, quem está boiando?`)+`<p class="sub">Se for você, vote em alguém para disfarçar.</p><div class="grid">${S.g.p.map((_,i)=>i===S.r.i?'':`<button class="tile who" data-a="pick" data-v="${i}" aria-pressed="${S.r.pick===i}">${duck(i)}${esc(nm(i))}</button>`).join('')}</div>`,foot:go('cast','Confirmar voto',S.r.pick===null)+lnk('rev','Rever as perguntas')}),
 drum:()=>page({sky:duck(0,'sly')+duck(3,'sly')+duck(5,'sly'),body:h('Agora lascou!')+`<p>Celular no meio da roda. Todo mundo pronto para saber quem estava boiando?</p>`,foot:go('reveal','Girar a roleta da vergonha')}),
 spin:()=>page({sky:`<div id="rol" style="display:contents">${duck(0,'lost')}</div>`,body:h('Quem é o perdido?')+'<div class="big" id="rn" aria-hidden="true"></div>'}),
 reveal:()=>{const r=S.r,c=caught();return page({sky:duck(r.out,'lost'),body:h(`${esc(nm(r.out))} estava boiando!`)+`<p>${c?'Pescaram o perdido. Que vexame!':'E ninguém pegou! Mais 100 pontos de pura cara de pau.'}</p><ul class="list group">${r.votes.map((v,i)=>`<li>${duck(i)}<div>${esc(nm(i))} votou em ${esc(nm(v))}</div>${v===r.out&&i!==r.out?'<b class="hit">+100</b>':''}</li>`).join('')}</ul>`,foot:go('guess','Último palpite')})},
 guess:()=>page({size:'low',mid:0,body:h(`${esc(nm(S.r.out))}, qual era a palavra?`)+`<p class="sub">O resto do grupo: cara de paisagem.</p><div class="grid">${S.r.opts.map((w,i)=>`<button class="tile" data-a="pick" data-v="${i}" aria-pressed="${S.r.pick===i}">${esc(w)}</button>`).join('')}</div>`,foot:go('answer','Confirmar palpite',S.r.pick===null)}),
-score:()=>{const r=S.r,ok=r.guess===r.word,last=S.g.n>=S.rounds;return page({size:'low',mid:0,body:h(ok?'Acertou, miserável!':'Errou feio, errou rude!')+`<p>A palavra era <strong>${esc(r.word)}</strong>.${ok?` ${esc(nm(r.out))} leva mais 100 pontos.`:` ${esc(nm(r.out))} chutou ${esc(r.guess)}.`} ${r.joke}</p>`+board(r.gain),foot:go('more',last?'Ver quem ganhou':'Próxima rodada')})},
-final:()=>{const g=S.g,m=Math.max(...g.s),w=g.p.map((_,i)=>i).filter(i=>g.s[i]===m);return page({sky:w.slice(0,3).map(i=>duck(i)).join(''),body:h(w.length>1?`Empate: ${w.map(i=>esc(nm(i))).join(' e ')}`:`${esc(nm(w[0]))} ganhou!`)+prizes()+board(),foot:go('again','Jogar de novo com a turma')+lnk('leave','Mudar jogadores')})}};
+score:()=>{const r=S.r,ok=r.guess===r.word,last=S.g.n>=S.rounds;return page({size:'low',mid:0,body:h(ok?'Acertou, miserável!':'Errou feio, errou rude!')+`<p>A palavra era <strong>${esc(r.word)}</strong>.${ok?` ${esc(nm(r.out))} leva mais 100 pontos.`:` ${esc(nm(r.out))} chutou ${esc(r.guess)}.`} ${r.joke}</p>`+board(r.gain),foot:go('more',last?'Ver quem ganhou':'Próxima rodada')+lnk('rev','Rever as perguntas')})},
+final:()=>{const g=S.g,m=Math.max(...g.s),w=g.p.map((_,i)=>i).filter(i=>g.s[i]===m);return page({sky:w.slice(0,3).map(i=>duck(i)).join(''),body:h(w.length>1?`Empate: ${w.map(i=>esc(nm(i))).join(' e ')}`:`${esc(nm(w[0]))} ganhou!`)+prizes()+board()+'<button class="poke rev" data-a="rev">Ver todas as perguntas</button>',foot:go('again','Jogar de novo com a turma')+lnk('leave','Mudar jogadores')})}};
 const THUMB=`<svg class="thumb" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 24v-6a12 12 0 0 1 24 0v5M14 28V18a6 6 0 0 1 12 0v8c0 4-1 6-2 8M20 18v9c0 3-1 5-2 7"/></svg>`;
 let last='',ask=null;const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone,isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const canInstall=()=>!solo&&(ask||isIOS);
@@ -275,15 +282,16 @@ cat(d){let k=d.k;if(k==='minhas'){S.ph='mine';return}if(k==='?'){const o=Object.
 mineok(){const n=mine().length;if(n<8){S.err=`Você tem ${n}. Faltam ${8-n}.`;return}S.err='';newRound('minhas')},
 see(){S.ph='see';S.r.seen=false},
 seen(){const r=S.r;r.seen=false;if(++r.i<S.g.p.length)S.ph='pass';else{r.i=0;S.ph='ask'}},
-swap(){S.r.qi++},
-next(){const r=S.r;r.qi++;if(++r.i>=r.turns.length){S.ph='talk';r.i=0;r.end=S.min?Date.now()+S.min*6e4:0;r.rang=false}},
+swap(){S.r.asked[S.r.i]=++S.r.qi},prevq(){const r=S.r;if(S.ph==='talk'){S.ph='ask';r.i=r.turns.length-1}else if(r.i)r.i--},
+next(){const r=S.r;if(++r.i<r.turns.length)r.asked[r.i]??=++r.qi;else{S.ph='talk';r.i=0;r.end=S.min?Date.now()+S.min*6e4:0;r.rang=false}},
 vote(){S.ph='vpass';S.r.i=0;S.r.pick=null},ballot(){S.ph='ballot'},pick(d){S.r.pick=+d.v},
 cast(){const r=S.r;r.votes.push(r.pick);r.pick=null;S.ph=++r.i<S.g.p.length?'vpass':'drum'},
 reveal(){S.ph=calm.matches?'reveal':'spin'},poke(){S.r.poke=any(POKES.filter(x=>!S.r.poke||x.slice(-12)!==S.r.poke.slice(-12))).replace('{}',nm(rnd(S.g.p.length)))},guess(){S.ph='guess';S.r.pick=null},
 answer(){const r=S.r;r.guess=r.opts[r.pick];score();S.ph='score';if(r.guess===r.word){beep(523,659,784);party()}else fail()},
 more(){if(S.g.n>=S.rounds){S.ph='final';beep(392,523,659,784,1047);party()}else{S.g.n++;S.r=null;S.ph='cat'}},
 again:begin,leave(){S.g=S.r=null;S.ph='players'},mute(){S.sound=!S.sound}};
-app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;navigator.vibrate?.(10);if(a==='quit'){$('#quit').showModal();return}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;navigator.vibrate?.(10);if(a==='rev'){const done=['score','final'].includes(S.ph),all=S.ph==='final'?S.g.hist||[]:done?S.g.hist.slice(-1):[{l:qList(S.r)}];$('#revd h2').textContent=S.ph==='final'?'Perguntas da partida':'Perguntas da rodada';$('#revl').innerHTML=all.map(h=>(h.w?`<h3>${S.ph==='final'?`Rodada ${h.n}: `:'Palavra: '}${esc(h.w)}<small>${esc(h.o)} estava boiando</small></h3>`:'')+h.l.map(([x,y,q])=>`<p><b>${esc(x)} perguntou para ${esc(y)}</b>${esc(q)}</p>`).join('')).join('');$('#revd').showModal();$('#revl').scrollTop=0;return}
+ if(a==='quit'){$('#quit').showModal();return}
  if(a==='install'){if(ask){ask.prompt();ask=null;draw()}else{$('#iosp').textContent='No Safari, toque no botão Compartilhar e escolha “Adicionar à Tela de Início”. O jogo vira um ícone e abre em tela cheia.';$('#ios').showModal()}return}
  A[a](b.dataset);if(!['reveal','answer','more'].includes(a))a==='poke'?boing():slide(420,640,.09,'triangle');if(e.clientX||e.clientY)splash(e.clientX,e.clientY);draw();if(S.ph==='spin')roll();if(a==='answer'&&S.r.guess!==S.r.word&&!calm.matches)$('main').classList.add('shake');if(a==='add')$('#nome'+(S.names.length-1)).focus()});
 // cutucar os bichinhos
@@ -295,7 +303,7 @@ const roll=()=>{const n=S.g.p.length,T=n*Math.ceil(17/n);let k=0;const step=()=>
  if(k++<T)setTimeout(step,55+(k/T)**3*330);else setTimeout(()=>{if(S.ph!=='spin')return;S.ph='reveal';draw();if(caught()){glub();party()}else beep(262,330,392,523)},650)};step()};
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='mine')S.mine=t.value;else if(t.dataset.i)S.names[+t.dataset.i]=t.value;save()});
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.i){const n=$('#nome'+(+e.target.dataset.i+1));n?n.focus():e.target.blur()}});
-$('#iosok').onclick=()=>$('#ios').close();$('#stay').onclick=()=>$('#quit').close();$('#leave').onclick=()=>{$('#quit').close();A.leave();draw()};
+$('#revok').onclick=()=>$('#revd').close();for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()});$('#iosok').onclick=()=>$('#ios').close();$('#stay').onclick=()=>$('#quit').close();$('#leave').onclick=()=>{$('#quit').close();A.leave();draw()};
 // segurar para ver: o segredo só existe na tela enquanto o dedo está no cartão
 const show=()=>{const x=$('#hold');if(!x||x.dataset.on)return;x.dataset.on=1;const r=S.r,o=r.i===r.out;
  x.innerHTML=o?`<span>Tema: ${CATS[r.k].n}</span><div class="big">Você está boiando!</div><span>Disfarça! Ri junto e concorda com tudo.</span>`:`<span>Tema: ${CATS[r.k].n}</span><div class="big">${esc(r.word)}</div><span>Bico fechado. Alguém aí não sabe.</span>`;
@@ -309,7 +317,7 @@ app.addEventListener('keydown',e=>{if(e.target.id==='hold'&&(e.key===' '||e.key=
 const tick=()=>{const c=$('#clock');if(!c)return;const s=Math.max(0,Math.ceil((S.r.end-Date.now())/1000));c.textContent=s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Tempo!';if(!s&&!S.r.rang){S.r.rang=true;beep(784,587,784,587);save()}};
 setInterval(tick,250);
 // ---------- início ----------
-const boot=d=>{try{const o=d?.ph?d:JSON.parse(localStorage.getItem(KEY));if(o&&V[o.ph]&&Array.isArray(o.names)&&o.names.length>2)S={...S,...o};if(S.ph==='spin')S.ph='drum'}catch{}draw()};
+const boot=d=>{try{const o=d?.ph?d:JSON.parse(localStorage.getItem(KEY));if(o&&V[o.ph]&&Array.isArray(o.names)&&o.names.length>2)S={...S,...o};if(S.ph==='spin')S.ph='drum';if(S.r)S.r.asked??=Array.from({length:S.r.turns.length},(_,j)=>j)}catch{}draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(boot):boot(hot?.data);
 if(location.protocol==='https:')navigator.serviceWorker?.register('/boiando/sw.js').catch(()=>{});
