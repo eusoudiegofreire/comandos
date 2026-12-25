@@ -2493,7 +2493,7 @@ const hello=()=>pub('/h',{a:'join',id:L.id,name:L.name});
 const act=(a,x={})=>{const m={a,id:L.id,...x};L.host?onMsg(m):pub('/h',m)};
 const onState=v=>{lastHost=Date.now();if(v.bye){close(v.bye);return}if(V&&V.room===v.room&&v.v<V.v)return;const was=V&&V.ph+V.n+(V.i??'');V=v;if(was!==v.ph+v.n+(v.i??'')){pick=null;seen=false;mineOpen=false;if(v.ph==='reveal')beep(262,330,392,523);else if(v.ph==='score')v.guess===v.word?beep(523,659,784):beep(294,220);else beep(520)}draw()};
 const banner=()=>{const x=$('#net');if(!net){x.textContent='';return}x.textContent=!net.c.connected?'Sem conexão. Reconectando…':!L.host&&V&&Date.now()-lastHost>28000?'O celular de quem criou a sala saiu do ar. Peça para abrir o jogo de novo.':''};
-const close=msg=>{net?.c.end(true);net=V=H=null;L.host=false;L.code='';L.scr='home';err=msg||'';banner();draw()};
+const close=msg=>{net?.c.end(true);net=V=H=null;L.host=false;L.code='';L.scr='home';err=msg||'';mark();banner();draw()};
 // ---------- partida (roda no celular de quem criou) ----------
 const on=id=>id===L.id||Date.now()-(H.seen[id]||0)<28000;
 const words=k=>k==='minhas'?H.mine:CATS[k].w.split('|');
@@ -2572,13 +2572,14 @@ const draw=()=>{save();if($('#hold')?.dataset.on){late=true;return}late=false;
  if(ns!==sig)app.querySelector('h1')?.focus({preventScroll:true});else if(f)$('#'+f)?.focus({preventScroll:true});sig=ns;tick();wake()};
 // ---------- ações ----------
 const mineW=()=>[...new Set(L.mine.split(/[\n,;]+/).map(x=>x.trim().slice(0,30)).filter(Boolean))];
+const mark=()=>history.replaceState(null,'',location.pathname+location.search+(L.code?'#'+L.code:''));
 const enter=async()=>{L.name=$('#name').value.trim();if(!L.name){err='Escreva seu nome.';return}const code=L.join?$('#code').value.toUpperCase().replace(/[^A-Z]/g,''):'';
  if(L.join&&(code.length!==6||!'ABCD'.slice(0,BROKERS.length).includes(code[0]))){err='O código tem 6 letras. Confira com quem criou a sala.';return}
  err='';L.busy=true;draw();try{
   if(L.join){L.host=false;L.code=code;H=V=null;await open(code)}
   else{let c,i=0;for(;i<BROKERS.length&&!c;i++)c=await dial(BROKERS[i],8000).catch(()=>null);if(!c)throw 0;
    L.host=true;L.code='ABCD'[i-1]+rid(5);H={v:0,room:rid(8),ph:'lobby',n:0,s:{},r:null,used:[],mine:[],seen:{},set:{rounds:3,laps:1,min:2},ro:[{id:L.id,n:L.name.slice(0,14),av:0}]};await open(L.code,c)}
- }catch{net=null;H=V=null;L.code='';err='Não consegui conectar. Confira a internet e tente de novo.'}L.busy=false};
+ }catch{net=null;H=V=null;L.code='';err='Não consegui conectar. Confira a internet e tente de novo.'}L.busy=false;mark()};
 const A={home(){L.scr='home';err=''},how(){L.scr='how'},make(){L.join=false;err='';L.scr='form'},join(){L.join=true;err='';L.scr='form'},enter,
 out(){pub('/h',{a:'leave',id:L.id});setTimeout(()=>close(),150)},
 async share(){const u=link();try{if(navigator.share)await navigator.share({title:'Quem tá boiando?',text:'Entra na sala '+V.code,url:u});else{await navigator.clipboard.writeText(u);$('#copied').textContent='Link copiado.'}}catch(e){if(e.name!=='AbortError'&&$('#copied'))$('#copied').textContent=u}},
@@ -2600,7 +2601,7 @@ let away=0,lock;const wake=()=>{if(V&&!lock&&!document.hidden)navigator.wakeLock
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();away=Date.now();return}wake();if(!net)return;if(!net.c.connected||(net.c.sb&&Date.now()-away>4000))net.c.reconnect();else L.host?push():hello()});
 // ---------- início ----------
 L.busy=false;
-if(hash.length===6&&hash!==L.code){H=null;L.host=false;L.code='';L.join=true;L.want=hash;L.scr='form'}
+if(hash.length===6&&hash!==L.code){if(L.code)L.id=rid(12);H=null;L.host=false;L.code='';L.join=true;L.want=hash;L.scr='form'}
 draw();
 if(L.code&&(!L.host||H)){if(L.host)H.seen={...H.seen};const c=L.code;const retry=()=>open(c).then(draw).catch(()=>{if(L.code===c)setTimeout(retry,3000)});retry()}else L.code='';
 addEventListener('hashchange',()=>location.reload());
