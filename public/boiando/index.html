@@ -1,9 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quem tá boiando?</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#aee6f2">
+<meta name="theme-color" content="#aee6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12264a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/boiando/manifest.webmanifest">
+<link rel="icon" href="/boiando/icon-192.png"><link rel="apple-touch-icon" href="/boiando/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Boiando"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="Jogo de festa em português para 3 a 12 pessoas num celular só, que passa de mão em mão. Todo mundo vê a palavra secreta, menos quem está boiando; o grupo responde perguntas, vota e tenta descobrir quem é. Visual de piscina com bichinhos em boias. Também: jogo do impostor, palavra secreta, blefe, dedução social.">
 <!--
 Fluxo do jogo (passar o celular, segurar para ver, voto secreto, palpite final) adaptado de
@@ -41,7 +46,7 @@ button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
 @keyframes sway{to{transform:translateX(5%)}}@keyframes bob{50%{transform:translateY(6px) rotate(2deg)}}
 .crew{position:absolute;inset:auto 0 8px;display:flex;justify-content:center;align-items:end}
 .crew svg{height:min(21vh,170px);width:auto;animation:bob 4s ease-in-out infinite}
-.low .crew,.low .sun{display:none}.tall .sun{top:42%}
+.low .crew,.low .sun{display:none}
 .bar{position:absolute;z-index:2;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px;font-weight:600}
 .bar button{background:none;padding:0 10px;font-weight:600;color:var(--ink)}
 main{flex:1;overflow-y:auto;background:linear-gradient(var(--water),var(--deep));padding:10px max(20px,calc(50% - 270px)) 16px;display:flex;flex-direction:column;gap:14px}
@@ -82,8 +87,29 @@ input::placeholder,textarea::placeholder{color:#5a7480;opacity:1}
 .hit{color:var(--btn)}
 ol.how{margin:0;padding-left:22px;display:grid;gap:12px}ol.how b{color:var(--btn)}
 dialog{border:0;border-radius:24px;background:#fff;color:#082f3f;padding:22px;width:min(330px,88vw)}dialog::backdrop{background:#021c29bb}dialog div{display:grid;gap:10px;margin-top:16px}
+/* jeito de app */
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--card:light-dark(#fff,#0f4a63);--ct:light-dark(#082f3f,#f3fbff);--line:light-dark(#dbe9ee,#1c6079);--pill:light-dark(#e2f0f4,#0a3549)}
+html,body{overscroll-behavior:none;position:fixed;inset:0;width:100%}body{user-select:none;-webkit-user-select:none}input,textarea{user-select:text;-webkit-user-select:text}
+.sky{height:calc(31% + var(--st))}.sky.low{height:calc(112px + var(--st))}.sky.tall{height:60%}
+.bar{padding:calc(var(--st) + 10px) 14px 0;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;text-align:center;font-weight:800}
+.bar button{width:46px;height:46px;padding:0;border-radius:50%;background:light-dark(#ffffffb8,#ffffff24);display:grid;place-items:center}.bar button:active{transform:scale(.92)}.bar svg{width:24px;height:24px}
+.steps{display:flex;gap:5px;max-width:180px;margin:5px auto 0}.steps i{flex:1;height:5px;border-radius:5px;background:light-dark(#082f3f2b,#ffffff30)}.steps i.on{background:light-dark(#082f3f,#ffd23f)}
+.sun{top:calc(var(--st) + 66px)}.tall .sun{top:auto;bottom:36%}.title{top:calc(var(--st) + 74px)}
+main{padding-top:14px;overscroll-behavior:contain}footer{padding-bottom:calc(14px + var(--sb));background:none;background-color:var(--deep)}
+.go{min-height:58px;border-radius:20px}
+.new main>*,.new footer>*{animation:in .26s cubic-bezier(.2,.8,.3,1) both}@keyframes in{from{transform:translateX(26px);opacity:0}}
+.new .crew{animation:pop .4s cubic-bezier(.2,1.4,.4,1) both}@keyframes pop{from{transform:translateY(46px)}}
+.group{background:var(--card);color:var(--ct);border-radius:22px;overflow:hidden;flex:none}.group>*{padding:5px 14px;min-height:58px}.group>*+*{border-top:1px solid var(--line)}
+.group .pl input{background:none;color:inherit;padding:10px 0;border-radius:8px}.group input::placeholder{color:light-dark(#5a7480,#a9c9d6)}
+.group .plus{width:100%;background:none;display:flex;align-items:center;gap:10px;font-weight:800;text-align:left}.plus b{width:52px;font-size:28px;text-align:center;line-height:1}
+.group .opt{font-weight:600;padding-block:8px}.group .seg{background:var(--pill)}.group .seg [aria-pressed=true]{background:var(--btn)}
+.tile,.who{box-shadow:0 4px 0 #0003}.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}
+.group .list{gap:0}.group.list{display:block}.group.list li{padding-block:8px}.group.list small{color:inherit;opacity:.75}.group .meter{background:var(--pill)}.group .meter i{background:light-dark(#f0b400,#ffd23f)}.group .hit{color:light-dark(#8a5a00,#ffd23f)}
+.hold:active{transform:scale(.985)}
+dialog{margin:auto auto 0;width:min(520px,100%);max-width:none;border-radius:28px 28px 0 0;padding:26px 22px calc(20px + var(--sb));background:var(--card);color:var(--ct)}dialog[open]{animation:up .25s ease-out}@keyframes up{from{transform:translateY(100%)}}dialog h2{margin-bottom:8px}dialog::before{content:"";display:block;width:44px;height:5px;border-radius:5px;background:var(--line);margin:-12px auto 16px}
 </style></head><body>
 <div id="app"></div>
+<dialog id="ios"><h2>Instalar no celular</h2><p id="iosp"></p><div><button class="go" id="iosok">Entendi</button></div></dialog>
 <dialog id="quit"><h2>Sair da partida?</h2><p>O placar desta partida será perdido.</p><div><button class="go" id="stay">Continuar jogando</button><button class="lnk" id="leave">Sair</button></div></dialog>
 <script>
 {
@@ -152,16 +178,23 @@ const caught=()=>{const t=tally(S.r.votes);return t.length===1&&t[0]===S.r.out};
 const score=()=>{const r=S.r,g=S.g;r.gain=g.p.map((_,i)=>i===r.out?(caught()?0:100)+(r.guess===r.word?100:0):r.votes[i]===r.out?100:0);r.gain.forEach((x,i)=>g.s[i]+=x)};
 // ---------- telas ----------
 const wave=c=>`<svg class="wave ${c}" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 14Q25 0 50 14T100 14T150 14T200 14T250 14T300 14T350 14T400 14V34H0Z"/></svg>`;
-const page=({sky='',size='',mid=1,body,foot='',extra=''})=>`<div class="sky ${size}"><div class="sun"></div>${S.g?`<div class="bar"><button data-a="quit">Sair</button><span>Rodada ${S.g.n} de ${S.rounds}</span><button data-a="mute" aria-pressed="${!S.sound}">${S.sound?'Som ligado':'Som desligado'}</button></div>`:''}${extra}${wave('w1')}<div class="crew">${sky}</div>${wave('w2')}</div><main class="${mid?'mid':''}">${body}</main>${foot?`<footer>${foot}</footer>`:''}`;
+const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I={x:ic('<path d="M6 6 18 18M18 6 6 18"/>'),back:ic('<path d="M15 5l-7 7 7 7"/>'),help:ic('<path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18.6v.1"/>'),on:ic('<path d="M4 10v4h3l5 4V6L7 10ZM16 9q2 3 0 6M19 6.500q4 5.500 0 11"/>'),off:ic('<path d="M4 10v4h3l5 4V6L7 10ZM16 10l5 5M21 10l-5 5"/>')};
+const STEP={cat:0,mine:0,pass:1,see:1,ask:2,talk:3,vpass:4,ballot:4,drum:4,reveal:5,guess:5,score:5,final:5};
+const ib=(a,i,t)=>`<button data-a="${a}" aria-label="${t}">${i}</button>`;
+const bar=()=>{const p=S.ph,snd=ib('mute',S.sound?I.on:I.off,S.sound?'Desligar o som':'Ligar o som');
+ if(S.g&&p in STEP)return `<div class="bar">${ib('quit',I.x,'Sair da partida')}<div>${p==='final'?'Fim de jogo':`Rodada ${S.g.n} de ${S.rounds}`}<div class="steps" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=STEP[p]?'on':''}"></i>`).join('')}</div></div>${snd}</div>`;
+ return `<div class="bar">${p==='home'?ib('how',I.help,'Como joga'):ib('home',I.back,'Voltar')}<div>${p==='players'?'Nova partida':''}</div>${snd}</div>`};
+const page=({sky='',size='',mid=1,body,foot='',extra=''})=>`<div class="sky ${size}"><div class="sun"></div>${bar()}${extra}${wave('w1')}<div class="crew">${sky}</div>${wave('w2')}</div><main class="${mid?'mid':''}">${body}</main>${foot?`<footer>${foot}</footer>`:''}`;
 const go=(a,t,d)=>`<button class="go" data-a="${a}" ${d?'disabled':''}>${t}</button>`,lnk=(a,t)=>`<button class="lnk" data-a="${a}">${t}</button>`;
 const h=t=>`<h1 tabindex="-1">${t}</h1>`;
 const seg=(k,v)=>`<div class="seg">${v.map(([x,t])=>`<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${S[k]===x}">${t}</button>`).join('')}</div>`;
-const board=gain=>{const g=S.g,mx=Math.max(100,...g.s);return `<ul class="list">${g.p.map((_,i)=>i).sort((a,b)=>g.s[b]-g.s[a]).map(i=>`<li>${duck(i)}<div>${esc(nm(i))}<div class="meter"><i style="width:${g.s[i]/mx*100}%"></i></div></div><b>${g.s[i]}${gain?`<small>${gain[i]?'+'+gain[i]:'sem pontos'}</small>`:''}</b></li>`).join('')}</ul>`};
+const board=gain=>{const g=S.g,mx=Math.max(100,...g.s);return `<ul class="list group">${g.p.map((_,i)=>i).sort((a,b)=>g.s[b]-g.s[a]).map(i=>`<li>${duck(i)}<div>${esc(nm(i))}<div class="meter"><i style="width:${g.s[i]/mx*100}%"></i></div></div><b>${g.s[i]}${gain?`<small>${gain[i]?'+'+gain[i]:'sem pontos'}</small>`:''}</b></li>`).join('')}</ul>`};
 const V={
 home:()=>page({size:'tall',sky:duck(0)+duck(3,'lost')+duck(1),extra:`<h1 class="title" tabindex="-1">Quem tá boiando?</h1>`,
- body:`<p>Todo mundo sabe a palavra secreta, menos uma pessoa. Descubram quem está só fingindo.</p><p class="sub">3 a 12 pessoas, um celular só</p>`,foot:go('players','Jogar')+lnk('how','Como joga')}),
+ body:`<p>Todo mundo sabe a palavra secreta, menos uma pessoa. Descubram quem está só fingindo.</p><p class="sub">3 a 12 pessoas, um celular só</p>`,foot:go('players','Jogar')+(canInstall()?lnk('install','Instalar no celular'):'')}),
 how:()=>page({size:'low',mid:0,body:h('Como joga')+`<ol class="how"><li><b>Passem o celular.</b> Cada um segura o cartão para ver a palavra. Uma pessoa vê que está boiando.</li><li><b>Perguntem.</b> O jogo diz quem pergunta para quem. Responda sem entregar a palavra e sem parecer perdido.</li><li><b>Votem em segredo.</b> Cada um escolhe quem acha que está boiando.</li><li><b>Último palpite.</b> Quem estava boiando tenta adivinhar a palavra entre várias opções.</li></ol><h2>Pontos</h2><p>Votou certo: 100. Quem boiava e não foi o mais votado: 100. Empate também conta como escapar. Quem boiava e adivinhou a palavra: mais 100.</p><p class="sub">Código adaptado do projeto aberto <a href="https://github.com/mattiasgeniar/imposter-game">imposter-game</a>, de Mattias Geniar (licença MIT).</p>`,foot:go('home','Entendi')}),
-players:()=>page({size:'low',mid:0,body:h('Quem vai jogar?')+S.names.map((x,i)=>`<div class="pl">${duck(i)}<input id="nome${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Nome do jogador ${i+1}" placeholder="Jogador ${i+1}" value="${esc(x)}"><button data-a="del" data-i="${i}" aria-label="Remover jogador ${i+1}" ${S.names.length<4?'hidden':''}>×</button></div>`).join('')+(S.names.length<12?lnk('add','Adicionar pessoa'):'')+`<div class="opt">Rodadas ${seg('rounds',[[1,'1'],[3,'3'],[5,'5'],[8,'8']])}</div><div class="opt">Perguntas por pessoa ${seg('laps',[[1,'1'],[2,'2']])}</div><div class="opt">Tempo de discussão ${seg('min',[[0,'Livre'],[1,'1 min'],[2,'2 min'],[3,'3 min']])}</div>`,foot:`<p class="err" role="alert">${S.err}</p>`+go('start','Começar')+lnk('home','Voltar')}),
+players:()=>page({size:'low',mid:0,body:h('Quem vai jogar?')+'<div class="group">'+S.names.map((x,i)=>`<div class="pl">${duck(i)}<input id="nome${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Nome do jogador ${i+1}" placeholder="Jogador ${i+1}" value="${esc(x)}"><button data-a="del" data-i="${i}" aria-label="Remover jogador ${i+1}" ${S.names.length<4?'hidden':''}>×</button></div>`).join('')+(S.names.length<12?'<button class="plus" data-a="add"><b>+</b>Adicionar pessoa</button>':'')+`</div><div class="group"><div class="opt">Rodadas ${seg('rounds',[[1,'1'],[3,'3'],[5,'5'],[8,'8']])}</div><div class="opt">Perguntas por pessoa ${seg('laps',[[1,'1'],[2,'2']])}</div><div class="opt">Tempo de discussão ${seg('min',[[0,'Livre'],[1,'1 min'],[2,'2 min'],[3,'3 min']])}</div></div>`,foot:`<p class="err" role="alert">${S.err}</p>`+go('start',`Começar com ${S.names.length}`)}),
 cat:()=>{const c=(S.g.n-1)%S.g.p.length;return page({size:'low',mid:0,body:h(`${esc(nm(c))}, escolha o tema`)+`<div class="grid">${Object.entries(CATS).map(([k,c])=>`<button class="tile cat" style="background:${c.c}" data-a="cat" data-k="${k}"><svg viewBox="0 0 40 40" aria-hidden="true" fill="#082f3f">${c.i}</svg>${c.n}</button>`).join('')}<button class="tile cat" style="background:var(--btn)" data-a="cat" data-k="?"><span class="big" style="font-size:32px">?</span>Surpresa</button></div>`})},
 mine:()=>page({size:'low',mid:0,body:h('Minhas palavras')+`<p>Escreva pelo menos 8, uma por linha: amigos, lugares da turma, piadas internas.</p><textarea id="mine" rows="8" aria-label="Minhas palavras" placeholder="Uma palavra por linha">${esc(S.mine)}</textarea>`,foot:`<p class="err" role="alert">${S.err}</p>`+go('mineok','Usar estas palavras')+lnk('cats','Voltar')}),
 pass:()=>page({sky:duck(S.r.i),body:h(`Passe para ${esc(nm(S.r.i))}`)+`<p class="sub">Só ${esc(nm(S.r.i))} pode olhar a próxima tela.</p>`,foot:go('see',`Sou ${esc(nm(S.r.i))}`)}),
@@ -171,12 +204,15 @@ talk:()=>page({sky:duck(1,'sly')+duck(4,'lost')+duck(2,'sly'),body:h('Quem está
 vpass:()=>page({sky:duck(S.r.i),body:h(`Voto secreto de ${esc(nm(S.r.i))}`)+`<p class="sub">Passe o celular para ${esc(nm(S.r.i))}.</p>`,foot:go('ballot',`Sou ${esc(nm(S.r.i))}`)}),
 ballot:()=>page({size:'low',mid:0,body:h(`${esc(nm(S.r.i))}, quem está boiando?`)+`<p class="sub">Se for você, vote em alguém para disfarçar.</p><div class="grid">${S.g.p.map((_,i)=>i===S.r.i?'':`<button class="tile who" data-a="pick" data-v="${i}" aria-pressed="${S.r.pick===i}">${duck(i)}${esc(nm(i))}</button>`).join('')}</div>`,foot:go('cast','Confirmar voto',S.r.pick===null)}),
 drum:()=>page({sky:duck(0,'sly')+duck(3,'sly')+duck(5,'sly'),body:h('Votos na boia!')+`<p>Celular no meio da roda. Todo mundo pronto para saber quem estava boiando?</p>`,foot:go('reveal','Revelar')}),
-reveal:()=>{const r=S.r,c=caught();return page({sky:duck(r.out,'lost'),body:h(`${esc(nm(r.out))} estava boiando!`)+`<p>${c?'O grupo pescou direitinho.':'E escapou da votação! Mais 100 pontos.'}</p><ul class="list">${r.votes.map((v,i)=>`<li>${duck(i)}<div>${esc(nm(i))} votou em ${esc(nm(v))}</div>${v===r.out&&i!==r.out?'<b class="hit">+100</b>':''}</li>`).join('')}</ul>`,foot:go('guess','Último palpite')})},
+reveal:()=>{const r=S.r,c=caught();return page({sky:duck(r.out,'lost'),body:h(`${esc(nm(r.out))} estava boiando!`)+`<p>${c?'O grupo pescou direitinho.':'E escapou da votação! Mais 100 pontos.'}</p><ul class="list group">${r.votes.map((v,i)=>`<li>${duck(i)}<div>${esc(nm(i))} votou em ${esc(nm(v))}</div>${v===r.out&&i!==r.out?'<b class="hit">+100</b>':''}</li>`).join('')}</ul>`,foot:go('guess','Último palpite')})},
 guess:()=>page({size:'low',mid:0,body:h(`${esc(nm(S.r.out))}, qual era a palavra?`)+`<p class="sub">O resto do grupo: cara de paisagem.</p><div class="grid">${S.r.opts.map((w,i)=>`<button class="tile" data-a="pick" data-v="${i}" aria-pressed="${S.r.pick===i}">${esc(w)}</button>`).join('')}</div>`,foot:go('answer','Confirmar palpite',S.r.pick===null)}),
 score:()=>{const r=S.r,ok=r.guess===r.word,last=S.g.n>=S.rounds;return page({size:'low',mid:0,body:h(ok?'Acertou na mosca!':'Errou feio!')+`<p>A palavra era <strong>${esc(r.word)}</strong>.${ok?` ${esc(nm(r.out))} leva mais 100 pontos.`:` ${esc(nm(r.out))} chutou ${esc(r.guess)}.`}</p>`+board(r.gain),foot:go('more',last?'Ver quem ganhou':'Próxima rodada')})},
 final:()=>{const g=S.g,m=Math.max(...g.s),w=g.p.map((_,i)=>i).filter(i=>g.s[i]===m);return page({sky:w.slice(0,3).map(i=>duck(i)).join(''),body:h(w.length>1?`Empate: ${w.map(i=>esc(nm(i))).join(' e ')}`:`${esc(nm(w[0]))} ganhou!`)+board(),foot:go('again','Jogar de novo com a turma')+lnk('leave','Mudar jogadores')})}};
-let last='';
-const draw=()=>{const sig=S.ph+(S.r?.i??''),m=app.querySelector('main'),y=sig===last&&m?m.scrollTop:0;app.innerHTML=V[S.ph]();app.querySelector('main').scrollTop=y;if(sig!==last)app.querySelector('h1')?.focus({preventScroll:true});last=sig;save();tick()};
+let last='',ask=null;const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone,isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canInstall=()=>!solo&&(ask||isIOS);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(S.ph==='home')draw()});addEventListener('appinstalled',()=>{ask=null;if(S.ph==='home')draw()});
+
+const draw=()=>{const sig=S.ph+(S.r?.i??''),m=app.querySelector('main'),y=sig===last&&m?m.scrollTop:0;app.innerHTML=V[S.ph]();app.classList.toggle('new',sig!==last);app.querySelector('main').scrollTop=y;if(sig!==last)app.querySelector('h1')?.focus({preventScroll:true});last=sig;save();tick()};
 // ---------- ações ----------
 const begin=()=>{S.g={p:S.names.map((x,i)=>x.trim()||'Jogador '+(i+1)),s:S.names.map(()=>0),n:1};S.r=null;S.ph='cat'};
 const A={
@@ -195,11 +231,12 @@ reveal(){S.ph='reveal';beep(262,330,392,523)},guess(){S.ph='guess';S.r.pick=null
 answer(){const r=S.r;r.guess=r.opts[r.pick];score();S.ph='score';r.guess===r.word?beep(523,659,784):beep(294,220)},
 more(){if(S.g.n>=S.rounds){S.ph='final';beep(392,523,659,784)}else{S.g.n++;S.r=null;S.ph='cat'}},
 again:begin,leave(){S.g=S.r=null;S.ph='players'},mute(){S.sound=!S.sound}};
-app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(a==='quit'){$('#quit').showModal();return}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;navigator.vibrate?.(10);if(a==='quit'){$('#quit').showModal();return}
+ if(a==='install'){if(ask){ask.prompt();ask=null;draw()}else{$('#iosp').textContent='No Safari, toque no botão Compartilhar e escolha “Adicionar à Tela de Início”. O jogo vira um ícone e abre em tela cheia.';$('#ios').showModal()}return}
  A[a](b.dataset);if(!['reveal','answer','more'].includes(a))beep(440);draw();if(a==='add')$('#nome'+(S.names.length-1)).focus()});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='mine')S.mine=t.value;else if(t.dataset.i)S.names[+t.dataset.i]=t.value;save()});
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.i){const n=$('#nome'+(+e.target.dataset.i+1));n?n.focus():e.target.blur()}});
-$('#stay').onclick=()=>$('#quit').close();$('#leave').onclick=()=>{$('#quit').close();A.leave();draw()};
+$('#iosok').onclick=()=>$('#ios').close();$('#stay').onclick=()=>$('#quit').close();$('#leave').onclick=()=>{$('#quit').close();A.leave();draw()};
 // segurar para ver: o segredo só existe na tela enquanto o dedo está no cartão
 const show=()=>{const x=$('#hold');if(!x||x.dataset.on)return;x.dataset.on=1;const r=S.r,o=r.i===r.out;
  x.innerHTML=o?`<span>Tema: ${CATS[r.k].n}</span><div class="big">Você está boiando!</div><span>Finja que sabe a palavra.</span>`:`<span>Tema: ${CATS[r.k].n}</span><div class="big">${esc(r.word)}</div><span>Não deixe ninguém ver.</span>`;
@@ -216,5 +253,6 @@ setInterval(tick,250);
 const boot=d=>{try{const o=d?.ph?d:JSON.parse(localStorage.getItem(KEY));if(o&&V[o.ph]&&Array.isArray(o.names)&&o.names.length>2)S={...S,...o}}catch{}draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(boot):boot(hot?.data);
+if(location.protocol==='https:')navigator.serviceWorker?.register('/boiando/sw.js').catch(()=>{});
 }
 </script></body></html>
